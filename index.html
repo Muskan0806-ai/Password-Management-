@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishGuard – Phishing Link Checker</title>
+<style>
+:root{--bg:#0f1220;--card:#181c30;--line:#2a3050;--text:#e8ebf7;--mute:#9aa3c7;--acc:#7c9cff;--ok:#3ecf8e;--low:#a3d44f;--mid:#f5a524;--bad:#ff5d6c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+header h1{margin:0;font-size:28px}
+header p{margin:4px 0 20px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 12px;font-size:17px}
+label{font-size:13px;color:var(--mute)}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f1220;color:var(--text);font-size:15px;margin:6px 0 12px}
+input:focus{outline:2px solid var(--acc)}
+button{background:var(--acc);color:#0b1030;border:0;padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+button:hover{filter:brightness(1.1)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.meter{height:12px;border-radius:8px;background:#0f1220;border:1px solid var(--line);overflow:hidden;margin:12px 0 6px}
+.meter div{height:100%;width:0;background:var(--ok);transition:width .35s,background .35s}
+.verdict{font-size:22px;font-weight:700}
+.score{color:var(--mute);font-size:13px}
+ul{list-style:none;padding:0;margin:10px 0 0}
+li.chk{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+li.chk:first-child{border-top:0}
+.tag{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;height:22px}
+.pass{background:#12382a;color:var(--ok)}.warn{background:#3b2d0e;color:var(--mid)}.fail{background:#43171d;color:var(--bad)}
+.pts{color:var(--mute);margin-left:auto;font-size:12px;white-space:nowrap}
+.parts{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;background:#0f1220;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.parts b{color:var(--acc)}
+.samples button{margin:0 6px 6px 0;font-size:12px;padding:6px 10px}
+.hist li{font-size:13px;display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.hist li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tips li{padding:6px 0;font-size:14px;border-top:1px solid var(--line)}
+.tips li:first-child{border-top:0}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+footer{margin-top:24px;text-align:center;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🛡️ PhishGuard</h1>
+  <p>Paste any link and find out how likely it is to be a phishing attempt. Everything runs in your browser – the URL is never sent anywhere and the link is never opened.</p>
+</header>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>Check a link</h2>
+      <label for="url">URL or link from SMS / e-mail / WhatsApp</label>
+      <input id="url" type="text" placeholder="e.g. http://sbi-kyc-update.verify-login.xyz/otp" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <button id="go">Analyse link</button>
+        <button class="ghost" id="clear">Clear</button>
+      </div>
+      <div class="meter"><div id="bar"></div></div>
+      <div class="verdict" id="verdict">Waiting for a link…</div>
+      <div class="score" id="score"></div>
+      <div class="parts" id="parts" hidden></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Detailed report</h2>
+      <ul id="checks"><li class="chk" style="color:var(--mute)">Analyse a link to see which checks passed or failed.</li></ul>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Try sample links</h2>
+      <div class="samples" id="samples"></div>
+      <div class="note">Samples are made-up for testing. They are not real sites.</div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Recent checks (this session)</h2>
+      <ul class="hist" id="hist"><li style="color:var(--mute);cursor:default">No checks yet.</li></ul>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Stay safe tips</h2>
+      <ul class="tips">
+        <li>Banks never ask for OTP, PIN or CVV by link, call or SMS.</li>
+        <li>Type the official website yourself instead of tapping links.</li>
+        <li>Check the real domain – the part just before .com / .in.</li>
+        <li>Urgent threats ("account blocked today") are a classic trick.</li>
+        <li>Report scams at cybercrime.gov.in or call 1930 (India).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<footer>PhishGuard – Cyber Security Capstone Project · heuristic checker, not a guarantee. When in doubt, don't click.</footer>
+</div>
+
+<script>
+(function(){
+  const BRANDS=['google','paypal','amazon','flipkart','paytm','phonepe','sbi','hdfc','icici','axis','netflix','facebook','instagram','whatsapp','microsoft','apple','irctc','gpay','airtel','jio'];
+  const KEYWORDS=['login','signin','verify','verification','update','secure','account','bank','otp','kyc','password','confirm','wallet','reward','prize','gift','refund','suspend','blocked','invoice','free','claim','upi'];
+  const BAD_TLDS=['tk','ml','ga','cf','gq','xyz','top','click','link','zip','mov','work','rest','icu','buzz','cyou','cfd','sbs','monster'];
+  const SHORTENERS=['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rb.gy','shorturl.at','ow.ly','tiny.cc'];
+  const MULTI_TLD=['co.in','co.uk','com.au','org.in','net.in','gov.in','ac.in','com.br','co.jp'];
+  const SAMPLES=[
+    ['Safe-looking','https://www.google.com/search?q=cyber+security'],
+    ['Fake bank KYC','http://sbi-kyc-update.verify-login.xyz/otp/confirm'],
+    ['IP address','http://192.168.45.12:8080/paytm/login.php'],
+    ['Lookalike','https://paypa1-secure.com/signin'],
+    ['@ trick','https://www.amazon.in@evil-site.top/refund'],
+    ['Shortened','https://bit.ly/3xYzAbC']
+  ];
+
+  const $=id=>document.getElementById(id);
+  const history=[];
+
+  function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);
+    for(let j=1;j<=n;j++)d[0][j]=j;
+    for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return d[m][n];}
+
+  function split(host){
+    const p=host.split('.');
+    let tldLen=1;
+    if(p.length>=3&&MULTI_TLD.includes(p.slice(-2).join('.')))tldLen=2;
+    const tld=p.slice(-tldLen).join('.');
+    const name=p[p.length-tldLen-1]||'';
+    const sub=p.slice(0,Math.max(0,p.length-tldLen-1));
+    return {tld,name,sub,reg:name?name+'.'+tld:host};
+  }
+
+  function analyse(raw){
+    let input=raw.trim();
+    if(!input)return null;
+    let u;
+    const hadScheme=/^[a-z][a-z0-9+.-]*:\/\//i.test(input);
+    try{u=new URL(hadScheme?input:'http://'+input);}catch(e){return {error:'This does not look like a valid URL.'};}
+    const host=u.hostname.toLowerCase();
+    const full=input;
+    const {tld,name,sub,reg}=split(host);
+    const isIP=/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(':');
+    const checks=[];
+    const add=(label,status,pts,detail)=>checks.push({label,status,pts,detail});
+
+    // 1 HTTPS
+    if(u.protocol==='https:')add('Uses HTTPS','pass',0,'Encrypted connection. (HTTPS alone does not prove a site is safe.)');
+    else add('No HTTPS','fail',15,'Link uses plain HTTP, so data can be read or changed on the way.');
+
+    // 2 IP address
+    if(isIP)add('IP address instead of domain','fail',25,'Real companies use domain names. IP-based links are common in phishing.');
+    else add('Proper domain name','pass',0,'Host is a domain name: '+host);
+
+    // 3 @ symbol
+    if(full.includes('@'))add('"@" symbol in URL','fail',25,'Browsers ignore everything before @, hiding the real destination.');
+    else add('No "@" trick','pass',0,'No hidden-destination symbol found.');
+
+    // 4 URL length
+    if(full.length>100)add('Very long URL','fail',10,full.length+' characters – long URLs often hide the real domain.');
+    else if(full.length>75)add('Long URL','warn',5,full.length+' characters.');
+    else add('Normal URL length','pass',0,full.length+' characters.');
+
+    // 5 subdomains
+    if(!isIP){
+      if(sub.length>=3)add('Too many subdomains','fail',15,'"'+sub.join('.')+'" – attackers stack subdomains to look official.');
+      else if(sub.length===2&&sub[0]!=='www')add('Several subdomains','warn',5,sub.join('.'));
+      else add('Subdomain depth OK','pass',0,sub.length?sub.join('.'):'None');
+    }
+
+    // 6 hyphens in domain
+    const hy=(name.match(/-/g)||[]).length;
+    if(!isIP){
+      if(hy>=2)add('Many hyphens in domain','fail',12,'"'+name+'" – fake sites chain words with hyphens.');
+      else if(hy===1)add('Hyphen in domain','warn',5,'"'+name+'"');
+      else add('No hyphens in domain','pass',0,'');
+    }
+
+    // 7 suspicious TLD
+    if(!isIP){
+      const last=tld.split('.').pop();
+      if(BAD_TLDS.includes(last))add('Risky domain ending (.'+last+')','fail',15,'This ending is cheap or free and heavily abused.');
+      else add('Domain ending (.'+tld+')','pass',0,'Not on the risky list.');
+    }
+
+    // 8 shortener
+    if(SHORTENERS.includes(host))add('URL shortener','warn',20,'The real destination is hidden. Expand it safely before trusting it.');
+    else add('Not a shortened link','pass',0,'');
+
+    // 9 punycode
+    if(host.includes('xn--')||/[^\x00-\x7F]/.test(host))add('Look-alike (Unicode) characters','fail',20,'Foreign letters can imitate English ones (e.g. Cyrillic "а").');
+    else add('Plain ASCII domain','pass',0,'');
+
+    // 10 keywords
+    const lower=(host+u.pathname+u.search).toLowerCase();
+    const found=KEYWORDS.filter(k=>lower.includes(k));
+    if(found.length>=3)add('Many scare/lure words','fail',18,'Found: '+found.join(', '));
+    else if(found.length>=1)add('Sensitive words in link','warn',found.length*6,'Found: '+found.join(', '));
+    else add('No suspicious keywords','pass',0,'');
+
+    // 11 brand impersonation
+    let brandIssue=null;
+    if(!isIP){
+      for(const b of BRANDS){
+        const real=(name===b);
+        if(real)continue;
+        if(name.includes(b)){brandIssue='Domain contains "'+b+'" but the real registered domain is '+reg;break;}
+        if(sub.join('.').includes(b)){brandIssue='"'+b+'" appears only as a subdomain; real domain is '+reg;break;}
+        if(name.length>=4&&Math.abs(name.length-b.length)<=1&&lev(name,b)===1){brandIssue='"'+name+'" looks like a misspelling of "'+b+'"';break;}
+        const toks=name.split('-');
+        const hit=toks.find(t=>{const n=t.replace(/0/g,'o').replace(/1/g,'l').replace(/3/g,'e').replace(/5/g,'s');return n!==t&&n===b;});
+        if(hit){brandIssue='"'+hit+'" swaps letters for numbers to imitate "'+b+'"';break;}
+      }
+      if(!brandIssue&&new RegExp('/('+BRANDS.join('|')+')').test(u.pathname.toLowerCase()))brandIssue='A brand name appears in the path but not in the domain.';
+    }
+    if(brandIssue)add('Possible brand impersonation','fail',25,brandIssue);
+    else add('No brand impersonation found','pass',0,'');
+
+    // 12 odd port
+    if(u.port&&!['80','443'].includes(u.port))add('Unusual port :'+u.port,'warn',8,'Legitimate sites rarely use non-standard ports.');
+
+    // 13 encoding / redirect
+    const pct=(full.match(/%[0-9a-f]{2}/gi)||[]).length;
+    if(pct>=4)add('Heavy URL encoding','warn',8,pct+' encoded characters – may hide the real text.');
+    if(/https?:\/\//i.test(u.pathname+u.search))add('Redirect inside the link','warn',10,'Another URL is embedded in this one.');
+
+    // 14 digits in domain
+    if(!isIP&&/\d{4,}/.test(name))add('Long number in domain','warn',6,'Auto-generated looking name: '+name);
+
+    const score=Math.min(100,checks.reduce((s,c)=>s+c.pts,0));
+    let level,color;
+    if(score<15){level='Looks Safe';color='var(--ok)';}
+    else if(score<35){level='Low Risk';color='var(--low)';}
+    else if(score<60){level='Suspicious';color='var(--mid)';}
+    else{level='High Risk – Likely Phishing';color='var(--bad)';}
+    return {score,level,color,checks,u,host,sub,name,tld,isIP};
+  }
+
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+  function render(r,raw){
+    if(!r){return;}
+    if(r.error){$('verdict').textContent=r.error;$('verdict').style.color='var(--mid)';$('bar').style.width='0';$('score').textContent='';$('parts').hidden=true;return;}
+    $('bar').style.width=Math.max(r.score,3)+'%';
+    $('bar').style.background=r.color;
+    $('verdict').textContent=r.level;$('verdict').style.color=r.color;
+    $('score').textContent='Risk score: '+r.score+' / 100';
+    const p=$('parts');p.hidden=false;
+    p.innerHTML=r.isIP?'Host: <b>'+esc(r.host)+'</b> (IP address)':
+      'Scheme: <b>'+esc(r.u.protocol.replace(':',''))+'</b> · Subdomain: <b>'+esc(r.sub.join('.')||'–')+'</b> · Real domain: <b>'+esc(r.name+'.'+r.tld)+'</b> · Path: <b>'+esc(r.u.pathname)+'</b>';
+    const order={fail:0,warn:1,pass:2};
+    const list=[...r.checks].sort((a,b)=>order[a.status]-order[b.status]);
+    $('checks').innerHTML=list.map(c=>'<li class="chk"><span class="tag '+c.status+'">'+(c.status==='pass'?'PASS':c.status==='warn'?'WARN':'RISK')+'</span><div><b>'+esc(c.label)+'</b><div style="color:var(--mute)">'+esc(c.detail)+'</div></div><span class="pts">'+(c.pts?'+'+c.pts:'')+'</span></li>').join('');
+    history.unshift({raw,level:r.level,color:r.color,score:r.score});
+    if(history.length>8)history.pop();
+    $('hist').innerHTML=history.map((h,i)=>'<li data-i="'+i+'"><span>'+esc(h.raw)+'</span><span style="color:'+h.color+'">'+h.score+'</span></li>').join('');
+  }
+
+  function run(){const raw=$('url').value;render(analyse(raw),raw.trim());}
+  $('go').onclick=run;
+  $('url').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+  $('clear').onclick=()=>{$('url').value='';$('bar').style.width='0';$('verdict').textContent='Waiting for a link…';$('verdict').style.color='';$('score').textContent='';$('parts').hidden=true;$('checks').innerHTML='<li class="chk" style="color:var(--mute)">Analyse a link to see which checks passed or failed.</li>';};
+  $('samples').innerHTML=SAMPLES.map((s,i)=>'<button class="ghost" data-i="'+i+'">'+esc(s[0])+'</button>').join('');
+  $('samples').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('url').value=SAMPLES[b.dataset.i][1];run();};
+  $('hist').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;$('url').value=history[li.dataset.i].raw;run();};
+})();
+</script>
+</body>
+</html>
